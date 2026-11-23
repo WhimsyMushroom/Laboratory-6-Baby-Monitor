@@ -25,11 +25,13 @@ namespace app
     private:
         static constexpr int CRYING_IDX{0};
         static constexpr int NOISE_IDX{1};
+        static constexpr float CLASSIFICATION_THRESHOLD{0.8f};
 
         static constexpr int AUDIO_BUFFER_SIZE{16000};
         float *m_audio_buffer;
         float *m_features;
         int m_audio_buffer_ptr{0};
+        int m_audio_samples_collected{0};
         std::mutex m_features_mutex;
 
         static constexpr int DETECT_TASK_BUFF_SIZE{4 * 1024};
@@ -61,8 +63,8 @@ namespace app
             m_crying_fn = f;
             m_crying = false;
 
-            m_audio_buffer = new float[AUDIO_BUFFER_SIZE];
-            m_features = new float[AUDIO_BUFFER_SIZE];
+            m_audio_buffer = new float[AUDIO_BUFFER_SIZE]{};
+            m_features = new float[AUDIO_BUFFER_SIZE]{};
 
             m_detect_task_buffer = new uint8_t[DETECT_TASK_BUFF_SIZE];
             m_action_task_buffer = new uint8_t[ACTION_TASK_BUFF_SIZE];
@@ -117,6 +119,12 @@ namespace app
 
             {
                 std::lock_guard<std::mutex> guard(obj->m_features_mutex);
+                obj->m_audio_samples_collected += afe_chunksize;
+                if (obj->m_audio_samples_collected > AUDIO_BUFFER_SIZE)
+                {
+                    obj->m_audio_samples_collected = AUDIO_BUFFER_SIZE;
+                }
+
                 for (int i = 0; i < AUDIO_BUFFER_SIZE; ++i)
                 {
                     obj->m_features[i] = obj->m_audio_buffer[(obj->m_audio_buffer_ptr + i) % AUDIO_BUFFER_SIZE];
@@ -139,44 +147,33 @@ namespace app
         while (true)
         {
             signal_t features_signal{get_data_fn, AUDIO_BUFFER_SIZE};
-            int result_idx{NOISE_IDX};
+            bool inference_succeeded{false};
+            float crying_score{0.0f};
+            float noise_score{0.0f};
 
             {
                 std::lock_guard<std::mutex> guard(obj->m_features_mutex);
-                if (run_classifier(&features_signal, &result) == EI_IMPULSE_OK)
+                if (obj->m_audio_samples_collected == AUDIO_BUFFER_SIZE &&
+                    run_classifier(&features_signal, &result) == EI_IMPULSE_OK)
                 {
-                    for (uint16_t i = 0; i < EI_CLASSIFIER_LABEL_COUNT; ++i)
-                    {
-                        if (result.classification[i].value > result.classification[result_idx].value)
-                        {
-                            result_idx = i;
-                        }
-                    }
+                    crying_score = result.classification[CRYING_IDX].value;
+                    noise_score = result.classification[NOISE_IDX].value;
+                    inference_succeeded = true;
                 }
             }
 
-            switch (result_idx)
+            // The generated Edge Impulse model specifies a default threshold of
+            // 0.8. Keep the previous state for ambiguous results and inference
+            // failures instead of reporting an unsupported state change.
+            if (inference_succeeded && crying_score >= CLASSIFICATION_THRESHOLD && !obj->m_crying)
             {
-            case CRYING_IDX:
-            {
-                if (!obj->m_crying)
-                {
-                    obj->m_crying_fn(true);
-                    obj->m_crying = true;
-                }
+                obj->m_crying_fn(true);
+                obj->m_crying = true;
             }
-            break;
-            case NOISE_IDX:
+            else if (inference_succeeded && noise_score >= CLASSIFICATION_THRESHOLD && obj->m_crying)
             {
-                if (obj->m_crying)
-                {
-                    obj->m_crying_fn(false);
-                    obj->m_crying = false;
-                }
-            }
-            break;
-            default:
-                break;
+                obj->m_crying_fn(false);
+                obj->m_crying = false;
             }
 
             vTaskDelay(pdMS_TO_TICKS(1000));
