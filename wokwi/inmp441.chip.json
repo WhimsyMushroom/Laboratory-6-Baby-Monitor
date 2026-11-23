@@ -1,0 +1,5 @@
+{
+  "name": "INMP441 I2S microphone (pinout only)",
+  "author": "Laboratory-6-Baby-Monitor",
+  "pins": ["VDD", "GND", "SCK", "L/R", "SD", "WS"]
+}

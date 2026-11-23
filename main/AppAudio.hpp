@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <mutex>
 #include <functional>
+#include "CryState.hpp"
 #include "esp_log.h"
 #include "esp_err.h"
 #include "freertos/FreeRTOS.h"
@@ -131,17 +132,12 @@ namespace app
                     const float crying_score = result.classification[CRYING_IDX].value;
                     const float noise_score = result.classification[NOISE_IDX].value;
 
-                    // Follow the model's 0.8 threshold and retain the previous state
-                    // when neither class is confident enough.
-                    if (crying_score >= CLASSIFICATION_THRESHOLD && crying_score > noise_score && !obj->m_crying)
+                    // Follow the model's threshold and report only state changes.
+                    const CryStateChange change = update_cry_state(
+                        crying_score, noise_score, CLASSIFICATION_THRESHOLD, obj->m_crying);
+                    if (change != CryStateChange::none)
                     {
-                        obj->m_crying_fn(true);
-                        obj->m_crying = true;
-                    }
-                    else if (noise_score >= CLASSIFICATION_THRESHOLD && noise_score > crying_score && obj->m_crying)
-                    {
-                        obj->m_crying_fn(false);
-                        obj->m_crying = false;
+                        obj->m_crying_fn(obj->m_crying);
                     }
                 }
                 else

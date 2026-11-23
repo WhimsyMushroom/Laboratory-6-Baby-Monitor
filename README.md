@@ -22,6 +22,18 @@ idf.py build
 
 The Edge Impulse model, model parameters, and SDK are included in the repository. Flashing, microphone capture, Wi-Fi provisioning, and RainMaker alerts require the hardware.
 
+## Hardware-free checks and Wokwi diagram
+
+Run the confidence/state-transition checks on Windows with MinGW g++ installed:
+
+```powershell
+.\tests\run_host_tests.cmd
+```
+
+The root `diagram.json` shows the ESP32-WROOM-32 DevKit and the INMP441 pin wiring. The custom INMP441 part is a visual pinout only: Wokwi's built-in microphone is analog, not an INMP441, and Wokwi lists ESP32 I2S support as partial/in progress. The diagram therefore cannot test microphone capture or prove cry-detection accuracy. The host tests cover only the firmware's `crying`/`noise` confidence and state-change rules.
+
+To run the firmware itself in Wokwi, install ESP-IDF and build the project first; Wokwi needs the generated `build/flasher_args.json` and `build/baby_monitor.elf` files. The project currently targets ESP-IDF v4.4.6.
+
 ## Hardware and wiring
 
 Prepare:

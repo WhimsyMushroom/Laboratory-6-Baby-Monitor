@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "author": "WhimsyMushroom",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 30,
+      "left": 10,
+      "attrs": {}
+    },
+    {
+      "type": "chip-inmp441",
+      "id": "mic",
+      "top": 65,
+      "left": 365,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    [ "esp:3V3", "mic:VDD", "red", [ "v", "h" ] ],
+    [ "esp:GND.1", "mic:GND", "black", [ "v", "h" ] ],
+    [ "esp:26", "mic:SCK", "blue", [ "v", "h" ] ],
+    [ "esp:25", "mic:WS", "green", [ "v", "h" ] ],
+    [ "esp:33", "mic:SD", "orange", [ "v", "h" ] ],
+    [ "esp:GND.2", "mic:L/R", "black", [ "v", "h" ] ],
+    [ "$serialMonitor:RX", "esp:TX", "", [] ],
+    [ "$serialMonitor:TX", "esp:RX", "", [] ]
+  ],
+  "serialMonitor": {
+    "display": "always"
+  }
+}
