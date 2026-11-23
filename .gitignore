@@ -1,0 +1,7 @@
+build/
+managed_components/
+sdkconfig.old
+sdkconfig.old.*
+*.elf
+*.bin
+*.map
