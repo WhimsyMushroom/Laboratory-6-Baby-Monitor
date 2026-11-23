@@ -1,85 +1,79 @@
-# ESP32-S3 Baby Monitor
+# ESP32-WROOM-32 Baby Monitor
 
-ESP-IDF firmware for detecting a baby cry and reporting the event through ESP RainMaker. The project follows the Baby Monitor chapter from *Developing IoT Projects with ESP32, 2nd Edition* and includes the Edge Impulse model and SDK files used by the firmware.
+ESP-IDF firmware that captures audio from an INMP441 I2S microphone, runs the bundled Edge Impulse baby-cry classifier, and reports state changes through ESP RainMaker.
 
 ## Features
 
-- Captures 16 kHz audio through the ESP-SR audio front end.
-- Runs the included Edge Impulse classifier on the ESP32-S3.
-- Publishes the current cry state as a RainMaker parameter and raises an alert when a cry begins.
-- Logs internal and external heap usage every five seconds.
+- Captures mono microphone audio at 16 kHz from the INMP441.
+- Runs the included Edge Impulse model on the ESP32-WROOM-32.
+- Reports a read-only crying state to an ESP RainMaker node and raises an alert when a confident crying classification begins.
+- Logs internal memory use every five seconds and reports that PSRAM is absent on the WROOM-32.
 
-## Build the firmware in VS Code
+## Build in VS Code
 
-You can configure and compile the firmware without connecting a development board. The firmware targets the ESP32-S3-BOX-Lite, so the board is needed only when running it.
+The firmware can be configured and compiled without connecting the board. Use ESP-IDF v4.4.6 and the Espressif ESP-IDF extension for VS Code. Internet access is needed on the first build so ESP-IDF Component Manager can download the pinned RainMaker component.
 
-Prerequisites:
-
-- ESP-IDF v4.4.6, with its toolchain and Python environment installed.
-- The Espressif ESP-IDF extension for VS Code, if you want to build from the IDE.
-- Internet access on the first build so ESP-IDF Component Manager can retrieve the pinned components in `main/idf_component.yml`.
-
-Open this repository folder in VS Code, select the `esp32s3` target in the ESP-IDF extension, then run **Build Project**. The equivalent ESP-IDF commands are:
+Open this repository in VS Code, select the `esp32` target in the ESP-IDF extension, then choose **Build Project**. The equivalent terminal commands are:
 
 ```sh
-idf.py set-target esp32s3
+idf.py set-target esp32
 idf.py build
 ```
 
-No Edge Impulse account is needed for the software build; the model parameters, generated model, and Edge Impulse SDK are already included in this repository.
+The Edge Impulse model, model parameters, and SDK are included in the repository. Flashing, microphone capture, Wi-Fi provisioning, and RainMaker alerts require the hardware.
 
-## Hardware for the lab demonstration
+## Hardware and wiring
 
-The firmware is configured for the **ESP32-S3-BOX-Lite**. You do not need hardware to edit or compile the project. To flash and demonstrate it, prepare:
+Prepare:
 
-- One ESP32-S3-BOX-Lite development kit.
-- One USB-C data cable for power, flashing, and serial logs.
-- A computer with the ESP-IDF setup above.
-- A 2.4 GHz Wi-Fi network and a phone with the ESP RainMaker app if you want to show cloud status and alerts.
+- ESP32-WROOM-32 development board (classic ESP32, typically with 4 MB flash).
+- INMP441 omnidirectional I2S microphone breakout.
+- Six jumper wires; a breadboard is optional.
+- USB data cable.
+- 2.4 GHz Wi-Fi and a phone with the ESP RainMaker app for cloud provisioning and alerts.
 
-The BOX-Lite has its microphone and audio codec on the board, so you do not need a separate microphone, breadboard, resistors, or jumper wires. The microphone and codec pins below are already connected on the board; do not wire external parts to them.
+Connect the microphone to the ESP32 board by GPIO number:
 
-| Board signal | GPIO | Use in this project |
-| --- | ---: | --- |
-| I2C SDA / SCL | 8 / 18 | Audio codec control |
-| I2S MCLK | 2 | Audio codec clock |
-| I2S BCLK | 17 | Audio bit clock |
-| I2S WS/LRCK | 47 | Audio frame clock |
-| I2S DIN | 16 | Microphone audio into the ESP32-S3 |
-| I2S DOUT | 15 | Codec audio output; not needed for cry detection |
-| Speaker amplifier enable | 46 | On-board speaker path; not needed for cry detection |
+| INMP441 pin | ESP32-WROOM-32 connection |
+| --- | --- |
+| VDD | 3V3 |
+| GND | GND |
+| SCK | GPIO26 (I2S BCLK) |
+| WS | GPIO25 (I2S WS/LRCLK) |
+| SD | GPIO33 (I2S data-in) |
+| L/R | GND (selects the left channel) |
 
-These GPIO assignments are the BOX-Lite board's internal connections as configured in `components/hardware_driver/boards/include/esp32_s3_box_lite_board.h`. They are not a list of wires to add. A different ESP32 board, including BOX-3, needs different board support and may not work with this configuration.
+Power the microphone from 3.3 V, never 5 V. These GPIOs are the firmware defaults and can be changed in **menuconfig > INMP441 I2S microphone**. Make sure any replacement pins are available on your specific development board.
 
-## Cry detection behavior and limits
+## Cry detection and module coverage
 
-The included Edge Impulse model has two labels, `crying` and `noise`, takes 16 kHz microphone audio, and has a default confidence threshold of 0.8. The firmware reports a crying state to RainMaker and raises an alert when the crying score reaches that threshold; it clears the state when the noise score reaches the threshold. Scores below the threshold leave the current state unchanged.
+The bundled Edge Impulse model has two classes, `crying` and `noise`, and expects a one-second, 16 kHz audio window. Firmware changes state only when the winning class reaches the 0.8 confidence threshold; it waits for the first full audio window before making a decision. When crying begins, it updates the RainMaker parameter and raises the `crying` alert. A confident `noise` result clears the state.
 
-This confirms the model and inference path are included in software. It does not prove real-world accuracy: that still needs testing with the BOX-Lite and representative sounds after flashing. Compile-only work does not require the board, but flashing, microphone capture, Wi-Fi provisioning, and RainMaker alerts do.
+The book's original hardware is an ESP32-S3-BOX-Lite with an ESP-SR audio front end. This port replaces that board-specific audio path with direct I2S capture from the requested INMP441 so it can target a classic WROOM-32 without relying on PSRAM. Because the raw microphone path does not run the original ESP-SR noise-suppression stage, the included model's real-world accuracy on this hardware still needs testing and may require retraining or threshold tuning. The software runs inference; this alone does not prove that it will reliably recognize every baby's cry.
+
+The firmware implements the on-device classifier, RainMaker node/device/state, alert, and memory reporting. Alexa AVS or Alexa routines need RainMaker/account-side setup and are not configured by this firmware. The lab chapter itself describes AVS integration as an extension to try.
 
 ## Project layout
 
 | Path | Purpose |
 | --- | --- |
-| `main/AppAudio.hpp` | Audio capture and cry classification |
-| `main/AppRmaker.hpp` | RainMaker node, device, parameter, and alert |
-| `main/AppDriver.hpp` | NVS setup and Wi-Fi provisioning |
-| `main/AppMem.hpp` | Heap usage reporting |
-| `components/` | Board audio driver, RainMaker provisioning helper, QR code support, and ring buffer |
+| `main/AppAudio.hpp` | INMP441 audio windowing and cry classification |
+| `main/AppRmaker.hpp` | RainMaker node, device, state, and alert |
+| `main/AppDriver.hpp` | NVS initialization and Wi-Fi provisioning |
+| `main/AppMem.hpp` | Runtime memory reporting |
+| `components/inmp441/` | Configurable I2S microphone driver |
+| `components/app_wifi/`, `components/qrcode/` | RainMaker Wi-Fi provisioning |
 | `edge-impulse-sdk/`, `model-parameters/`, `tflite-model/` | Included classifier runtime and model |
-| `partitions.csv` | Firmware partition layout from the chapter |
-| `sdkconfig` | ESP32-S3-BOX-Lite and PSRAM configuration |
+| `partitions.csv` | Application partition layout |
+| `sdkconfig.defaults` | ESP32 target, 4 MB flash, and partition defaults |
 
-## Runtime notes
-
-The current source is configured for the ESP32-S3-BOX-Lite audio hardware. When the firmware is run on that board, Wi-Fi provisioning and RainMaker cloud notifications require a RainMaker account and its companion mobile app. Those services are not needed to configure or compile the software.
-
-This is an ESP-IDF project, not an Arduino project. ESP-IDF's standard layout uses `main/` for the application, `components/` for reusable components, and root-level model/runtime folders referenced by CMake. Moving everything into an Arduino-style `lib/` folder would break this project's build layout.
+ESP-IDF projects use `main/` for application code and `components/` for reusable drivers. A generic Arduino `lib/` folder is not used by this project.
 
 ## References
 
-- [Packt book source repository](https://github.com/PacktPublishing/Developing-IoT-Projects-with-ESP32-2nd-edition/tree/main/ch12/baby_monitor)
+- [INMP441 datasheet](https://invensense.tdk.com/wp-content/uploads/2015/02/INMP441.pdf)
+- [ESP32-WROOM-32 datasheet](https://www.espressif.com/sites/default/files/documentation/esp32-wroom-32_datasheet_en.pdf)
+- [ESP-IDF v4.4.6 I2S guide for ESP32](https://docs.espressif.com/projects/esp-idf/en/v4.4.6/esp32/api-reference/peripherals/i2s.html)
 - [ESP-IDF Component Manager](https://docs.espressif.com/projects/idf-component-manager/en/latest/)
 - [ESP RainMaker](https://components.espressif.com/components/espressif/esp_rainmaker/versions/1.0.0)
-- [ESP-SR](https://components.espressif.com/components/espressif/esp-sr/versions/1.3.1)
-- [ESP Codec Device](https://components.espressif.com/components/espressif/esp_codec_dev/versions/1.0.1)
+- [Packt book source repository](https://github.com/PacktPublishing/Developing-IoT-Projects-with-ESP32-2nd-edition/tree/main/ch12/baby_monitor)

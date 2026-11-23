@@ -1,0 +1,24 @@
+menu "INMP441 I2S microphone"
+
+config INMP441_BCLK_GPIO
+    int "I2S BCLK / SCK GPIO"
+    range 0 39
+    default 26
+    help
+        Connect the INMP441 SCK pin to this GPIO.
+
+config INMP441_WS_GPIO
+    int "I2S WS / LRCLK GPIO"
+    range 0 39
+    default 25
+    help
+        Connect the INMP441 WS pin to this GPIO.
+
+config INMP441_DATA_GPIO
+    int "I2S data-in GPIO"
+    range 0 39
+    default 33
+    help
+        Connect the INMP441 SD pin to this GPIO.
+
+endmenu

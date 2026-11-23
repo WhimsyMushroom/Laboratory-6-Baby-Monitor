@@ -17,7 +17,15 @@ namespace app
         {
             ESP_LOGI(TAG, "------- mem stats -------");
             ESP_LOGI(TAG, "internal\t: %10u (free) / %10u (total)", heap_caps_get_free_size(MALLOC_CAP_INTERNAL), heap_caps_get_total_size(MALLOC_CAP_INTERNAL));
-            ESP_LOGI(TAG, "spiram\t: %10u (free) / %10u (total)", heap_caps_get_free_size(MALLOC_CAP_SPIRAM), heap_caps_get_total_size(MALLOC_CAP_SPIRAM));
+            const size_t spiram_total = heap_caps_get_total_size(MALLOC_CAP_SPIRAM);
+            if (spiram_total == 0)
+            {
+                ESP_LOGI(TAG, "spiram\t: not present (expected on ESP32-WROOM-32)");
+            }
+            else
+            {
+                ESP_LOGI(TAG, "spiram\t: %10u (free) / %10u (total)", heap_caps_get_free_size(MALLOC_CAP_SPIRAM), spiram_total);
+            }
         }
 
     public:
