@@ -1,0 +1,41 @@
+name: ESP-IDF build
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install ESP-IDF v4.4.6
+        uses: espressif/install-esp-idf-action@v1
+        with:
+          version: v4.4.6
+
+      - name: Build firmware for ESP32-WROOM-32
+        run: |
+          idf.py set-target esp32
+          idf.py build
+
+      - name: Upload firmware build files
+        uses: actions/upload-artifact@v4
+        with:
+          name: baby-monitor-esp32-firmware
+          path: |
+            build/*.bin
+            build/**/*.bin
+            build/*.elf
+            build/flasher_args.json
+          if-no-files-found: error
+          retention-days: 14
