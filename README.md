@@ -11,7 +11,7 @@ ESP-IDF firmware that captures audio from an INMP441 I2S microphone, runs the bu
 
 ## Build in VS Code
 
-The firmware can be configured and compiled without connecting the board. Use ESP-IDF v4.4.6 and the Espressif ESP-IDF extension for VS Code. Internet access is needed on the first build so ESP-IDF Component Manager can download the pinned RainMaker component.
+The firmware can be configured and compiled without connecting the board. Use ESP-IDF v4.4.8 and the Espressif ESP-IDF extension for VS Code. Internet access is needed on the first build so ESP-IDF Component Manager can download the pinned RainMaker component.
 
 Open this repository in VS Code, select the `esp32` target in the ESP-IDF extension, then choose **Build Project**. The equivalent terminal commands are:
 
@@ -32,7 +32,7 @@ Run the confidence/state-transition checks on Windows with MinGW g++ installed:
 
 The root `diagram.json` shows the ESP32-WROOM-32 DevKit and the INMP441 pin wiring. The custom INMP441 part is a visual pinout only: Wokwi's built-in microphone is analog, not an INMP441, and Wokwi lists ESP32 I2S support as partial/in progress. The diagram therefore cannot test microphone capture or prove cry-detection accuracy. The host tests cover only the firmware's `crying`/`noise` confidence and state-change rules.
 
-To run the firmware itself in Wokwi, install ESP-IDF and build the project first; Wokwi needs the generated `build/flasher_args.json` and `build/baby_monitor.elf` files. The project currently targets ESP-IDF v4.4.6.
+To run the firmware itself in Wokwi, install ESP-IDF and build the project first; Wokwi needs the generated `build/flasher_args.json` and `build/baby_monitor.elf` files. The project currently targets ESP-IDF v4.4.8.
 
 ## Hardware and wiring
 
@@ -85,7 +85,7 @@ ESP-IDF projects use `main/` for application code and `components/` for reusable
 
 - [INMP441 datasheet](https://invensense.tdk.com/wp-content/uploads/2015/02/INMP441.pdf)
 - [ESP32-WROOM-32 datasheet](https://www.espressif.com/sites/default/files/documentation/esp32-wroom-32_datasheet_en.pdf)
-- [ESP-IDF v4.4.6 I2S guide for ESP32](https://docs.espressif.com/projects/esp-idf/en/v4.4.6/esp32/api-reference/peripherals/i2s.html)
+- [ESP-IDF v4.4.8 I2S guide for ESP32](https://docs.espressif.com/projects/esp-idf/en/v4.4.8/esp32/api-reference/peripherals/i2s.html)
 - [ESP-IDF Component Manager](https://docs.espressif.com/projects/idf-component-manager/en/latest/)
 - [ESP RainMaker](https://components.espressif.com/components/espressif/esp_rainmaker/versions/1.0.0)
 - [Packt book source repository](https://github.com/PacktPublishing/Developing-IoT-Projects-with-ESP32-2nd-edition/tree/main/ch12/baby_monitor)
