@@ -43,6 +43,6 @@ idf_component_register(SRCS "main.cpp" "${SOURCE_FILES}"
                        "../edge-impulse-sdk/porting/espressif/ESP-NN/include"
                        "../edge-impulse-sdk/porting/espressif/ESP-NN/src/common"
                        "../edge-impulse-sdk/porting/espressif/ESP-NN/tests/include"
-                       REQUIRES app_wifi esp_rainmaker inmp441)
+                       REQUIRES app_wifi esp_rainmaker inmp441 nvs_flash esp_timer heap log freertos)
 
 target_compile_options(${COMPONENT_LIB} PRIVATE -O3)
