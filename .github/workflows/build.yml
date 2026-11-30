@@ -21,7 +21,7 @@ jobs:
       - name: Build firmware with Espressif's ESP-IDF image
         uses: espressif/esp-idf-ci-action@v1
         with:
-          esp_idf_version: release-v4.4
+          esp_idf_version: v4.4.6
           target: esp32
 
       - name: Upload firmware build files
