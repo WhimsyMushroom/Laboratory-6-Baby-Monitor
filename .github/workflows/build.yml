@@ -18,15 +18,11 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install ESP-IDF v4.4.6
-        uses: espressif/install-esp-idf-action@v1
+      - name: Build firmware with Espressif's ESP-IDF image
+        uses: espressif/esp-idf-ci-action@v1
         with:
-          version: v4.4.6
-
-      - name: Build firmware for ESP32-WROOM-32
-        run: |
-          idf.py set-target esp32
-          idf.py build
+          esp_idf_version: release-v4.4
+          target: esp32
 
       - name: Upload firmware build files
         uses: actions/upload-artifact@v4
