@@ -21,51 +21,21 @@
 
 static const char *TAG = "qrcode";
 
-static const char *lt[] = {
-    /* 0 */ "  ",
-    /* 1 */ "\u2580 ",
-    /* 2 */ " \u2580",
-    /* 3 */ "\u2580\u2580",
-    /* 4 */ "\u2584 ",
-    /* 5 */ "\u2588 ",
-    /* 6 */ "\u2584\u2580",
-    /* 7 */ "\u2588\u2580",
-    /* 8 */ " \u2584",
-    /* 9 */ "\u2580\u2584",
-    /* 10 */ " \u2588",
-    /* 11 */ "\u2580\u2588",
-    /* 12 */ "\u2584\u2584",
-    /* 13 */ "\u2588\u2584",
-    /* 14 */ "\u2584\u2588",
-    /* 15 */ "\u2588\u2588",
-};
-
 void esp_qrcode_print_console(esp_qrcode_handle_t qrcode)
 {
     int size = qrcodegen_getSize(qrcode);
-    int border = 2;
-    unsigned char num = 0;
+    int border = 4;
 
-    for (int y = -border; y < size + border; y+=2) {
-        for (int x = -border; x < size + border; x+=2) {
-            num = 0;
-            if (qrcodegen_getModule(qrcode, x, y)) {
-                num |= 1 << 0;
-            }
-            if ((x < size + border) && qrcodegen_getModule(qrcode, x+1, y)) {
-                num |= 1 << 1;
-            }
-            if ((y < size + border) && qrcodegen_getModule(qrcode, x, y+1)) {
-                num |= 1 << 2;
-            }
-            if ((x < size + border) && (y < size + border) && qrcodegen_getModule(qrcode, x+1, y+1)) {
-                num |= 1 << 3;
-            }
-            printf("%s", lt[num]);
+    for (int y = -border; y < size + border; y++) {
+        for (int x = -border; x < size + border; x++) {
+            int dark = qrcodegen_getModule(qrcode, x, y) ? 1 : 0;
+            putchar(dark ? '#' : ' ');
+            putchar(dark ? '#' : ' ');
         }
-        printf("\n");
+        putchar('\n');
     }
-    printf("\n");
+    putchar('\n');
+    fflush(stdout);
 }
 
 esp_err_t esp_qrcode_generate(esp_qrcode_config_t *cfg, const char *text)
