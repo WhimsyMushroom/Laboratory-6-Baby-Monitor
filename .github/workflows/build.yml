@@ -1,3 +1,4 @@
+
 name: ESP-IDF build
 
 on:
@@ -18,11 +19,14 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Build firmware with Espressif's ESP-IDF image
+      - name: Build firmware with compatibility patch
         uses: espressif/esp-idf-ci-action@v1
         with:
           esp_idf_version: v4.4.8
           target: esp32
+          command: |
+            python -c "from pathlib import Path; p=Path('managed_components/espressif__esp_rainmaker/src/core/esp_rmaker_node_auth.c'); s=p.read_text(); old='mbedtls_rsa_rsassa_pss_sign(rsa_ctx,\n                                    myrand,\n                                    NULL,\n                                    MBEDTLS_MD_SHA256,\n                                    sizeof(hash),\n                                    hash,\n                                    signature)'; new='mbedtls_rsa_rsassa_pss_sign(rsa_ctx,\n                                    myrand,\n                                    NULL,\n                                    MBEDTLS_RSA_PRIVATE,\n                                    MBEDTLS_MD_SHA256,\n                                    sizeof(hash),\n                                    hash,\n                                    signature)'; assert old in s, 'Expected RSA signing call not found'; p.write_text(s.replace(old,new,1))"
+            idf.py build
 
       - name: Upload firmware build files
         uses: actions/upload-artifact@v4
