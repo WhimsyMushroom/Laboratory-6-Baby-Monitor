@@ -41,8 +41,8 @@ else:
         "Expected RSA function call was not found. No changes made."
     )
 
-// Add non-sensitive assisted-claim diagnostics. Never print claim payloads,
-// PoP values, CSR contents, keys, certificates, or device identifiers.
+# Add non-sensitive assisted-claim diagnostics. Never print claim payloads,
+# PoP values, CSR contents, keys, certificates, or device identifiers.
 claim_source = Path(
     "managed_components/espressif__esp_rainmaker/"
     "src/core/esp_rmaker_claim.c"
