@@ -99,7 +99,7 @@ claim = replace_once(
     '             json_parse_status, (unsigned int)strlen(claim_data->payload));\n'
     '    if (json_parse_status == 0) {\n'
     '        char node_id[64];\n'
-    '        int node_id_length = -1;\n        int node_id_length_status = json_obj_get_strlen(&jctx, "node_id", &node_id_length);\n        ESP_LOGI(TAG, "Assisted claim: node_id string query status %d, length %d.",\n                 node_id_length_status, node_id_length);\n        int ret = json_obj_get_string(&jctx, "node_id", node_id, sizeof(node_id));\n'
+    '        int ret = json_obj_get_string(&jctx, "node_id", node_id, sizeof(node_id));\n'
     '        ESP_LOGI(TAG, "Assisted claim: node_id field extraction status %d.", ret);',
     "claim-init response parser diagnostics",
 )
