@@ -91,4 +91,17 @@ claim = replace_once(
     "claim response status",
 )
 
+claim = replace_once(
+    claim,
+    '    if (json_parse_start(&jctx, claim_data->payload, strlen(claim_data->payload)) == 0) {\n        char node_id[64];\n        int ret = json_obj_get_string(&jctx, "node_id", node_id, sizeof(node_id));',
+    '    int json_parse_status = json_parse_start(&jctx, claim_data->payload, strlen(claim_data->payload));\n'
+    '    ESP_LOGI(TAG, "Assisted claim: init response JSON parse status %d, length %u.",\n'
+    '             json_parse_status, (unsigned int)strlen(claim_data->payload));\n'
+    '    if (json_parse_status == 0) {\n'
+    '        char node_id[64];\n'
+    '        int ret = json_obj_get_string(&jctx, "node_id", node_id, sizeof(node_id));\n'
+    '        ESP_LOGI(TAG, "Assisted claim: node_id field extraction status %d.", ret);',
+    "claim-init response parser diagnostics",
+)
+
 claim_source.write_text(claim, encoding="utf-8")
