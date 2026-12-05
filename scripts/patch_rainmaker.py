@@ -40,3 +40,55 @@ else:
     raise SystemExit(
         "Expected RSA function call was not found. No changes made."
     )
+
+// Add non-sensitive assisted-claim diagnostics. Never print claim payloads,
+// PoP values, CSR contents, keys, certificates, or device identifiers.
+claim_source = Path(
+    "managed_components/espressif__esp_rainmaker/"
+    "src/core/esp_rmaker_claim.c"
+)
+
+if not claim_source.exists():
+    raise SystemExit(f"RainMaker claim source not found: {claim_source}")
+
+claim = claim_source.read_text(encoding="utf-8")
+
+def replace_once(text, old, new, label):
+    count = text.count(old)
+    if count == 0:
+        if new in text:
+            print(f"{label} already applied.")
+            return text
+        raise SystemExit(f"Could not locate RainMaker patch anchor: {label}")
+    if count != 1:
+        raise SystemExit(f"Expected one patch anchor for {label}, found {count}")
+    print(f"Applied diagnostic: {label}")
+    return text.replace(old, new, 1)
+
+claim = replace_once(
+    claim,
+    "    esp_rmaker_claim_generate_csr(claim_data, esp_rmaker_get_node_id());",
+    "    ESP_LOGI(TAG, \"Assisted claim: CSR generation started.\");\n"
+    "    esp_err_t csr_err = esp_rmaker_claim_generate_csr(claim_data, esp_rmaker_get_node_id());\n"
+    "    ESP_LOGI(TAG, \"Assisted claim: CSR generation finished with status %d.\", (int)csr_err);",
+    "CSR task result",
+)
+
+claim = replace_once(
+    claim,
+    '    ESP_LOGD(TAG, "Received claim command: %d", command->msg);',
+    '    ESP_LOGD(TAG, "Received claim command: %d", command->msg);\n'
+    '    ESP_LOGI(TAG, "Assisted claim: command %d received.", command->msg);',
+    "claim command receipt",
+)
+
+claim = replace_once(
+    claim,
+    "    *outlen = rmaker_claim__rmaker_claim_payload__get_packed_size(&response);",
+    '    ESP_LOGI(TAG, "Assisted claim: command %d response status %d.",\n'
+    "             command->msg, (int)response.resppayload->status);\n"
+    "    *outlen = rmaker_claim__rmaker_claim_payload__get_packed_size(&response);",
+    "claim response status",
+)
+
+claim_source.write_text(claim, encoding="utf-8")
